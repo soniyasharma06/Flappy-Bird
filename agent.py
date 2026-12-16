@@ -2,6 +2,7 @@ import flappy_bird_gymnasium
 import gymnasium as gym
 from dqn import DQN 
 from experience_replay import ReplayMemory
+import itertools
 
 if torch.backend.mps.is_available():
     device = "mps"
@@ -17,25 +18,29 @@ def run(self, new_state, is_training=True, render=False):
     num_actions=env.action_space.n # output dimension
     policy_dqn=DQN(num_states, num_actions).to(device)
 
-    state, _ = env.reset()
 
     if is_training:
         memory = ReplayMemory(maxlen=10000)
 
-    while True:
-        # Next action:
-        # (feed the observation to your agent here)
-        action = env.action_space.sample()
+    for episode in itertools.count():
+        state, _ = env.reset()
+        episode_reward = 0
+        terminated = False
+        while not terminated:
+            # Next action:
+            # (feed the observation to your agent here)
+            action = env.action_space.sample()
 
-        # Processing: terminated => done
-        next_state, reward, terminated, _, _ = env.step(action)
+            # Processing: terminated => done
+            next_state, reward, terminated, _, _ = env.step(action)
 
-        if is_training:
-            # Store the experience in replay memory
-            memory.append((state, action, new_state, reward, terminated))
+            if is_training:
+                # Store the experience in replay memory
+                memory.append((state, action, next_state, reward, terminated))
+            state = next_state
+            episode_reward += reward
 
-        # Checking if the player is still alive
-        if terminated:
-            break
+        print(f"Episode {episode+1}: Total Reward: {episode_reward}")
 
-    env.close()
+
+    # env.close()
