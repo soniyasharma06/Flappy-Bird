@@ -9,10 +9,15 @@ elif torch.cuda.is_available():
 else:
     device = "cpu"
 
-env = gym.make("FlappyBird-v0", render_mode="human")
+def run(self, is_training=True, render=False):
+    env = gym.make("FlappyBird-v0", render_mode="human" if render else None)
 
-state, _ = env.reset()
-def run():
+    num_states=env.observation_space.shape[0] # input dimension
+    num_actions=env.action_space.n # output dimension
+    policy_dqn=DQN(num_states, num_actions).to(device)
+
+    state, _ = env.reset()
+
     while True:
         # Next action:
         # (feed the observation to your agent here)
