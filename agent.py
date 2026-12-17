@@ -7,6 +7,7 @@ import yaml
 import torch
 import torch.nn as nn
 import torch.optim as optim
+import random
 
 if torch.backend.mps.is_available():
     device = "mps"
@@ -47,18 +48,32 @@ class Agent:
 
     if is_training:
         memory = ReplayMemory(maxlen=self.replay_memory_size)
+        epsilon=self.epsilon_init
 
     for episode in itertools.count():
         state, _ = env.reset()
+
+        state=torch.tensor(state, dtype=torch.float32,device=device)
+
         episode_reward = 0
         terminated = False
         while not terminated:
+
+            if is_training and random.random() < epsilon:
+                action = env.action_space.sample()  # explore
+                action = torch.tensor(action, dtype=torch.int64, device=device)
+            else:
+                with torch.no_grad():
+                    action = policy_dqn(state.unsqueeze(0)).argmax(dim=1).squeeze(0)  # exploit
             # Next action:
             # (feed the observation to your agent here)
             action = env.action_space.sample()
 
             # Processing: terminated => done
-            next_state, reward, terminated, _, _ = env.step(action)
+            next_state, reward, terminated, _, _ = env.step(action.item())
+
+            reward = torch.tensor(reward, dtype=torch.float32, device=device)
+            next_state = torch.tensor(next_state, dtype=torch.float32, device=device)
 
             if is_training:
                 # Store the experience in replay memory
@@ -66,7 +81,7 @@ class Agent:
             state = next_state
             episode_reward += reward
 
-        print(f"Episode {episode+1}: Total Reward: {episode_reward}")
+        print(f"Episode {episode+1}: Total Reward: {episode_reward} & Epsilon: {epsilon}")
 
-
+        epsilon = max(self.epsilon_min, epsilon * self.epsilon_decay)
     # env.close()
